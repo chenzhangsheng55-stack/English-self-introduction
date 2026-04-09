@@ -1,0 +1,2161 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kang Jiandong · Interactive Charged Portfolio</title>
+  <style>
+    :root {
+      --bg: #04122b;
+      --bg2: #09234d;
+      --green: #36f4a6;
+      --blue: #36a2ff;
+      --orange: #ff9f1a;
+      --text: #ecf5ff;
+      --glass: rgba(255,255,255,0.12);
+      --border: rgba(255,255,255,0.2);
+      --shadow: 0 12px 30px rgba(0, 0, 0, .25);
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      font-family: "PingFang SC", "Microsoft YaHei", "Segoe UI", sans-serif;
+      scroll-behavior: smooth;
+      background:
+        radial-gradient(circle at 20% 10%, rgba(122, 150, 255, .22), transparent 32%),
+        radial-gradient(circle at 80% 18%, rgba(98, 183, 255, .16), transparent 34%),
+        linear-gradient(170deg, #01040e 0%, #060f25 42%, #0b1f47 100%);
+      color: var(--text);
+      overflow-x: hidden;
+    }
+
+    canvas#particleField {
+      position: fixed;
+      inset: 0;
+      z-index: -2;
+      opacity: .9;
+    }
+
+    .aurora-layer,
+    .nebula-layer {
+      position: fixed;
+      inset: -20%;
+      z-index: -3;
+      pointer-events: none;
+      filter: blur(36px);
+    }
+
+    .aurora-layer {
+      background:
+        radial-gradient(circle at 14% 24%, rgba(96, 128, 255, .24), transparent 35%),
+        radial-gradient(circle at 82% 16%, rgba(119, 220, 255, .18), transparent 36%);
+      animation: auroraShift 16s ease-in-out infinite alternate;
+    }
+
+    .nebula-layer {
+      background:
+        conic-gradient(from 120deg at 30% 50%, rgba(98,132,224,.24), rgba(132,145,225,.1), rgba(107,174,229,.14), rgba(98,132,224,.2)),
+        radial-gradient(circle at 70% 60%, rgba(100,134,204,.16), transparent 42%);
+      filter: blur(64px) saturate(1.05);
+      animation: nebulaFlow 26s linear infinite;
+    }
+
+    .starfield-layer {
+      position: fixed;
+      inset: 0;
+      z-index: -2;
+      pointer-events: none;
+      background-image:
+        radial-gradient(1px 1px at 12% 18%, rgba(255,255,255,.7), transparent 60%),
+        radial-gradient(1.2px 1.2px at 72% 28%, rgba(210,228,255,.8), transparent 60%),
+        radial-gradient(1px 1px at 44% 62%, rgba(206,222,255,.7), transparent 60%),
+        radial-gradient(1.4px 1.4px at 84% 70%, rgba(255,255,255,.75), transparent 60%);
+      animation: twinkleDrift 9s ease-in-out infinite alternate;
+    }
+
+    @keyframes twinkleDrift {
+      0% { opacity: .55; transform: translateY(0); }
+      100% { opacity: .95; transform: translateY(-8px); }
+    }
+
+    @keyframes auroraShift {
+      0% { transform: translate3d(-2%, 0, 0) scale(1); }
+      50% { transform: translate3d(2%, -1%, 0) scale(1.05); }
+      100% { transform: translate3d(0, 2%, 0) scale(1.08); }
+    }
+
+    @keyframes nebulaFlow {
+      0% { transform: rotate(0deg) scale(1); }
+      100% { transform: rotate(360deg) scale(1.08); }
+    }
+
+    .moon {
+      position: fixed;
+      right: 6vw;
+      top: 8vh;
+      width: 120px;
+      height: 120px;
+      border-radius: 50%;
+      z-index: -2;
+      background: radial-gradient(circle at 35% 30%, #fff, #e8f2ff 32%, #cfe4ff 58%, rgba(207,228,255,.1) 76%);
+      box-shadow: 0 0 34px rgba(188,217,255,.6), 0 0 92px rgba(145,187,255,.35);
+      opacity: .72;
+    }
+
+    .horizon-layer {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 22vh;
+      z-index: -1;
+      background:
+        linear-gradient(180deg, rgba(7,18,34,0), rgba(8,20,38,.85)),
+        radial-gradient(ellipse at 30% 100%, rgba(62,102,162,.5), transparent 65%),
+        radial-gradient(ellipse at 78% 100%, rgba(55,122,158,.38), transparent 65%);
+      clip-path: polygon(0 55%, 10% 44%, 18% 50%, 30% 38%, 41% 52%, 56% 36%, 68% 50%, 80% 42%, 92% 53%, 100% 47%, 100% 100%, 0 100%);
+      pointer-events: none;
+    }
+
+    .meteor-layer {
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      pointer-events: none;
+      overflow: hidden;
+    }
+
+    .meteor {
+      position: absolute;
+      width: 140px;
+      height: 2px;
+      background: linear-gradient(90deg, rgba(255,255,255,0), rgba(218,230,255,.95));
+      transform: rotate(-28deg);
+      opacity: 0;
+      animation: meteorFly 8s linear infinite;
+    }
+
+    .meteor:nth-child(1) { top: 14%; left: -20%; animation-delay: .5s; }
+    .meteor:nth-child(2) { top: 28%; left: -28%; animation-delay: 3.2s; }
+    .meteor:nth-child(3) { top: 8%; left: -35%; animation-delay: 5.6s; }
+
+    @keyframes meteorFly {
+      0%, 78% { transform: translate3d(0,0,0) rotate(-28deg); opacity: 0; }
+      80% { opacity: .9; }
+      100% { transform: translate3d(130vw, 60vh, 0) rotate(-28deg); opacity: 0; }
+    }
+
+    .grid-overlay {
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(255,255,255,.04) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255,255,255,.04) 1px, transparent 1px);
+      background-size: 32px 32px;
+      mask-image: radial-gradient(circle at center, black 45%, transparent 90%);
+      pointer-events: none;
+      z-index: -1;
+    }
+
+    .grid-overlay::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: repeating-linear-gradient(
+        120deg,
+        rgba(255,255,255,.04) 0 2px,
+        transparent 2px 22px
+      );
+      mix-blend-mode: screen;
+      opacity: .35;
+      animation: gridDrift 14s linear infinite;
+    }
+
+    @keyframes gridDrift {
+      from { transform: translateX(-30px); }
+      to { transform: translateX(30px); }
+    }
+
+    .charging-wave {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      opacity: 0;
+      z-index: 999;
+      background:
+        radial-gradient(circle at 30% 50%, rgba(118,205,255,.4), transparent 30%),
+        radial-gradient(circle at 70% 50%, rgba(148,255,230,.34), transparent 30%),
+        linear-gradient(90deg, rgba(118,165,255,.22), rgba(146,255,233,.24));
+      transform: scale(1);
+    }
+
+    .charging-wave.active {
+      animation: surge 1.2s ease-out;
+    }
+
+    @keyframes surge {
+      0% { opacity: 0; transform: scale(0.95); }
+      20% { opacity: .95; }
+      100% { opacity: 0; transform: scale(1.2); }
+    }
+
+    .click-ripple {
+      position: fixed;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      pointer-events: none;
+      z-index: 9999;
+      border: 2px solid rgba(150, 238, 255, .85);
+      box-shadow: 0 0 22px rgba(111, 211, 255, .45);
+      animation: rippleBlast .68s ease-out forwards;
+    }
+
+    @keyframes rippleBlast {
+      from { transform: translate(-50%, -50%) scale(.2); opacity: .9; }
+      to { transform: translate(-50%, -50%) scale(12); opacity: 0; }
+    }
+
+    header {
+      position: fixed;
+      top: 0;
+      width: 100%;
+      z-index: 100;
+      backdrop-filter: blur(14px);
+      background: linear-gradient(90deg, rgba(5,15,35,.6), rgba(6,39,79,.45));
+      border-bottom: 1px solid rgba(255,255,255,.14);
+    }
+
+    .nav-wrap {
+      max-width: 1180px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 18px;
+      gap: 16px;
+    }
+
+    .logo {
+      font-weight: 800;
+      letter-spacing: 1px;
+      font-size: 1.05rem;
+      padding: 8px 14px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: linear-gradient(120deg, rgba(54,244,166,.25), rgba(54,162,255,.25));
+      box-shadow: inset 0 0 20px rgba(255,255,255,.08);
+      white-space: nowrap;
+    }
+
+    nav {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+
+    nav a {
+      color: var(--text);
+      text-decoration: none;
+      padding: 9px 12px;
+      border-radius: 12px;
+      border: 1px solid transparent;
+      font-size: .92rem;
+      position: relative;
+      overflow: hidden;
+      transition: transform .25s, border-color .25s, background .25s;
+    }
+
+    nav a::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(120deg, transparent, rgba(255,255,255,.24), transparent);
+      transform: translateX(-140%);
+      transition: transform .5s;
+    }
+
+    nav a:hover {
+      transform: translateY(-2px);
+      border-color: rgba(255,255,255,.25);
+      background: rgba(255,255,255,.08);
+      box-shadow: 0 0 14px rgba(54,244,166,.35);
+    }
+    nav a:active { transform: translateY(0) scale(.97); }
+
+    nav a:hover::before { transform: translateX(140%); }
+
+    section {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 90px 20px 40px;
+    }
+
+    .hero {
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .hero-core {
+      position: relative;
+      z-index: 2;
+      max-width: 900px;
+      transition: transform .18s ease-out;
+    }
+
+    .hero-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      border: 1px solid rgba(255,255,255,.26);
+      padding: 8px 14px;
+      border-radius: 999px;
+      background: rgba(7,24,54,.45);
+      margin-bottom: 14px;
+      font-size: .9rem;
+      letter-spacing: .2px;
+    }
+
+    .hero-badge::before {
+      content: "●";
+      color: #63ffd2;
+      text-shadow: 0 0 8px rgba(99,255,210,.7);
+    }
+
+    .hero::before,
+    .hero::after {
+      content: "";
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(10px);
+      animation: float 5s ease-in-out infinite;
+    }
+
+    .hero::before {
+      width: 360px;
+      height: 360px;
+      background: radial-gradient(circle, rgba(54,244,166,.32), transparent 70%);
+      top: 8%;
+      left: -80px;
+    }
+
+    .hero::after {
+      width: 340px;
+      height: 340px;
+      background: radial-gradient(circle, rgba(255,159,26,.32), transparent 70%);
+      right: -60px;
+      bottom: 5%;
+      animation-delay: -2s;
+    }
+
+    @keyframes float {
+      0%,100% { transform: translateY(0); }
+      50% { transform: translateY(-16px); }
+    }
+
+    .hero h1 {
+      margin: 0;
+      font-size: clamp(2rem, 7vw, 4.2rem);
+      line-height: 1.1;
+      text-shadow: 0 8px 32px rgba(54,162,255,.45);
+      background: linear-gradient(90deg, #ffffff, #8de4ff 45%, #6effc6);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+
+    .hero p {
+      margin: 14px auto 26px;
+      font-size: clamp(1rem, 2.5vw, 1.35rem);
+      color: #d8e9ff;
+    }
+
+    .hero-modes {
+      margin: 0 auto 16px;
+      display: flex;
+      justify-content: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .hero-mode-btn {
+      border: 1px solid rgba(255,255,255,.25);
+      background: rgba(15,35,68,.45);
+      color: #ecf6ff;
+      border-radius: 999px;
+      padding: 7px 12px;
+      font-size: .85rem;
+      cursor: pointer;
+    }
+
+    .hero-mode-btn.active {
+      background: linear-gradient(120deg, rgba(54,162,255,.5), rgba(54,244,166,.35));
+      border-color: rgba(177,235,255,.9);
+    }
+
+    .hero-stats {
+      margin-top: 16px;
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .hero-stat {
+      border-radius: 12px;
+      border: 1px solid rgba(255,255,255,.2);
+      background: rgba(7,25,54,.45);
+      padding: 10px 8px;
+    }
+
+    .hero-stat strong {
+      display: block;
+      font-size: 1.25rem;
+      color: #9ce9ff;
+    }
+
+    .scroll-cue {
+      margin-top: 18px;
+      font-size: .85rem;
+      opacity: .82;
+      animation: float 2.8s ease-in-out infinite;
+    }
+
+    .charge-btn {
+      border: none;
+      color: #072540;
+      font-weight: 800;
+      letter-spacing: .5px;
+      cursor: pointer;
+      padding: 14px 26px;
+      border-radius: 40px;
+      background: linear-gradient(90deg, var(--green), #8effce, var(--orange));
+      box-shadow: 0 12px 35px rgba(54,244,166,.45);
+      transition: transform .25s, filter .25s;
+    }
+
+    .charge-btn:hover { transform: translateY(-3px) scale(1.03); filter: saturate(1.2); }
+    .charge-btn:active { transform: scale(.95); box-shadow: 0 6px 20px rgba(54,244,166,.35); }
+
+    .energy-lines {
+      margin-top: 26px;
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+    }
+
+    .energy-lines span {
+      width: 6px;
+      border-radius: 30px;
+      background: linear-gradient(to top, var(--blue), var(--green));
+      animation: bars 1.2s ease-in-out infinite;
+    }
+    .energy-lines span:nth-child(1) { height: 18px; }
+    .energy-lines span:nth-child(2) { height: 34px; animation-delay: .1s; }
+    .energy-lines span:nth-child(3) { height: 50px; animation-delay: .2s; }
+    .energy-lines span:nth-child(4) { height: 34px; animation-delay: .3s; }
+    .energy-lines span:nth-child(5) { height: 18px; animation-delay: .4s; }
+
+    @keyframes bars {
+      0%,100% { transform: scaleY(1); opacity: .85; }
+      50% { transform: scaleY(1.5); opacity: 1; }
+    }
+
+    .panel {
+      background: var(--glass);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      box-shadow: var(--shadow);
+      padding: 22px;
+    }
+
+    .section-title {
+      margin: 0 0 18px;
+      font-size: clamp(1.4rem, 4vw, 2rem);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .section-title::before {
+      content: "⚡";
+      filter: drop-shadow(0 0 8px rgba(255,159,26,.6));
+    }
+
+    .quick-sheet {
+      margin-top: 14px;
+      padding: 12px 14px;
+      border-radius: 14px;
+      border: 1px solid rgba(255,255,255,.2);
+      background: linear-gradient(120deg, rgba(130,170,255,.15), rgba(110,130,220,.12));
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      font-size: .95rem;
+    }
+
+    .quick-chip {
+      border: 1px solid rgba(255,255,255,.24);
+      border-radius: 999px;
+      padding: 7px 12px;
+      background: rgba(8,24,52,.55);
+    }
+
+    .dossier-grid {
+      margin-top: 16px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 14px;
+    }
+
+    .dossier-card {
+      perspective: 1000px;
+      min-height: 180px;
+    }
+
+    .dossier-inner {
+      position: relative;
+      width: 100%;
+      min-height: 180px;
+      border-radius: 14px;
+      transform-style: preserve-3d;
+      transition: transform .6s ease;
+    }
+
+    .dossier-card:hover .dossier-inner,
+    .dossier-card:focus-within .dossier-inner {
+      transform: rotateY(180deg);
+    }
+
+    .dossier-face {
+      position: absolute;
+      inset: 0;
+      border-radius: 14px;
+      border: 1px solid rgba(255,255,255,.24);
+      background: rgba(8,26,58,.72);
+      padding: 14px;
+      backface-visibility: hidden;
+      box-shadow: 0 10px 24px rgba(0,0,0,.2);
+    }
+
+    .dossier-front {
+      display: grid;
+      place-items: center;
+      text-align: center;
+      gap: 8px;
+      background: linear-gradient(150deg, rgba(82,131,255,.25), rgba(24,50,106,.55));
+    }
+
+    .dossier-front h4 {
+      margin: 0;
+      font-size: 1.08rem;
+    }
+
+    .dossier-front small { opacity: .82; }
+
+    .dossier-back {
+      transform: rotateY(180deg);
+      line-height: 1.68;
+      font-size: .92rem;
+    }
+
+    .about-grid {
+      display: grid;
+      grid-template-columns: 1.3fr .9fr;
+      gap: 20px;
+      align-items: stretch;
+    }
+
+    .about-console {
+      margin-top: 10px;
+      border: 1px solid rgba(255,255,255,.24);
+      border-radius: 12px;
+      background: rgba(0,0,0,.22);
+      padding: 12px;
+      line-height: 1.75;
+      min-height: 112px;
+      white-space: pre-wrap;
+    }
+
+    .role-switch {
+      margin-top: 12px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .role-btn {
+      border: 1px solid rgba(255,255,255,.25);
+      background: rgba(13,36,74,.56);
+      color: #e8f3ff;
+      border-radius: 999px;
+      padding: 8px 12px;
+      cursor: pointer;
+      font-size: .9rem;
+      transition: transform .2s, background .2s, border-color .2s;
+    }
+
+    .role-btn:hover {
+      transform: translateY(-1px);
+      border-color: rgba(160,230,255,.8);
+    }
+    .role-btn:active { transform: scale(.97); }
+
+    .role-btn.active {
+      background: linear-gradient(120deg, rgba(54,162,255,.52), rgba(54,244,166,.35));
+      border-color: rgba(173,240,255,.9);
+    }
+
+    .about-stats {
+      margin-top: 12px;
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .stat-chip {
+      border: 1px solid rgba(255,255,255,.2);
+      border-radius: 10px;
+      padding: 8px;
+      text-align: center;
+      background: rgba(8,25,56,.55);
+      cursor: pointer;
+      font-size: .88rem;
+    }
+
+    .meter {
+      display: grid;
+      place-items: center;
+      text-align: center;
+      gap: 12px;
+    }
+
+    .dial {
+      width: 210px;
+      height: 210px;
+      border-radius: 50%;
+      background: conic-gradient(var(--green) 0deg, var(--blue) 240deg, rgba(255,255,255,.12) 240deg);
+      display: grid;
+      place-items: center;
+      position: relative;
+      box-shadow: inset 0 0 40px rgba(0,0,0,.4), 0 0 30px rgba(54,244,166,.25);
+    }
+
+    .dial::before {
+      content: "";
+      position: absolute;
+      width: 150px;
+      height: 150px;
+      border-radius: 50%;
+      background: rgba(8,24,50,.95);
+      border: 1px solid rgba(255,255,255,.22);
+    }
+
+    .dial-value {
+      position: relative;
+      font-size: 2rem;
+      font-weight: 900;
+      color: #ffffff;
+    }
+
+    .charge-small {
+      padding: 10px 18px;
+      border-radius: 10px;
+      border: 1px solid rgba(255,255,255,.25);
+      background: linear-gradient(120deg, rgba(54,162,255,.3), rgba(54,244,166,.3));
+      color: var(--text);
+      cursor: pointer;
+    }
+
+    .timeline {
+      display: grid;
+      gap: 14px;
+      position: relative;
+    }
+
+    .edu-lab {
+      margin-bottom: 16px;
+      border: 1px solid rgba(255,255,255,.22);
+      border-radius: 14px;
+      padding: 12px;
+      background: rgba(0,0,0,.2);
+    }
+
+    .term-switch {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 10px 0;
+    }
+
+    .term-btn {
+      border: 1px solid rgba(255,255,255,.24);
+      border-radius: 999px;
+      padding: 7px 12px;
+      background: rgba(9,30,62,.58);
+      color: #e8f3ff;
+      cursor: pointer;
+      font-size: .88rem;
+    }
+
+    .term-btn.active {
+      background: linear-gradient(120deg, rgba(54,162,255,.46), rgba(54,244,166,.3));
+      border-color: rgba(172,241,255,.9);
+    }
+    .term-btn:active { transform: scale(.97); }
+
+    .edu-console {
+      border: 1px solid rgba(255,255,255,.2);
+      border-radius: 12px;
+      padding: 10px 12px;
+      min-height: 84px;
+      background: rgba(9,24,52,.5);
+      line-height: 1.7;
+      white-space: pre-wrap;
+    }
+
+    .edu-tags {
+      margin-top: 10px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .edu-tag {
+      padding: 6px 10px;
+      border-radius: 999px;
+      border: 1px solid rgba(255,255,255,.2);
+      background: rgba(255,255,255,.06);
+      font-size: .84rem;
+    }
+
+    .timeline::before {
+      content: "";
+      position: absolute;
+      left: 14px;
+      top: 4px;
+      bottom: 4px;
+      width: 3px;
+      background: linear-gradient(var(--green), var(--blue), var(--orange));
+      opacity: .7;
+    }
+
+    .edu-card {
+      margin-left: 34px;
+      perspective: 900px;
+    }
+
+    .edu-inner {
+      position: relative;
+      border-radius: 14px;
+      transform-style: preserve-3d;
+      transition: transform .55s;
+      min-height: 120px;
+    }
+
+    .edu-card:hover .edu-inner { transform: rotateY(180deg); }
+
+    .edu-front, .edu-back {
+      position: absolute;
+      inset: 0;
+      border-radius: 14px;
+      padding: 16px;
+      backface-visibility: hidden;
+      border: 1px solid rgba(255,255,255,.2);
+      background: rgba(7,26,58,.65);
+    }
+
+    .edu-back {
+      transform: rotateY(180deg);
+      background: rgba(7,42,64,.72);
+    }
+
+    .skills {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 14px;
+    }
+
+    .skill {
+      border-radius: 16px;
+      border: 1px solid rgba(255,255,255,.2);
+      padding: 14px;
+      background: rgba(4,20,46,.62);
+      cursor: pointer;
+      transition: transform .25s, box-shadow .25s;
+    }
+
+    .skill:hover {
+      transform: translateY(-5px);
+      box-shadow: 0 10px 25px rgba(54,162,255,.26);
+    }
+    .skill:active { transform: scale(.98); }
+
+    .battery {
+      height: 16px;
+      border-radius: 999px;
+      border: 1px solid rgba(255,255,255,.3);
+      overflow: hidden;
+      margin-top: 8px;
+      background: rgba(255,255,255,.08);
+    }
+
+    .battery-fill {
+      height: 100%;
+      width: 30%;
+      background: linear-gradient(90deg, var(--orange), var(--green));
+      transition: width .55s ease;
+    }
+
+    .projects {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 15px;
+    }
+
+    .project-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 8px 0 14px;
+    }
+
+    .project-filter {
+      border: 1px solid rgba(255,255,255,.25);
+      background: rgba(8,32,62,.48);
+      color: #e9f5ff;
+      border-radius: 999px;
+      padding: 7px 12px;
+      cursor: pointer;
+      font-size: .84rem;
+    }
+
+    .project-filter.active {
+      background: linear-gradient(120deg, rgba(54,162,255,.5), rgba(54,244,166,.3));
+      border-color: rgba(166,233,255,.85);
+    }
+
+    .project-card {
+      cursor: pointer;
+      position: relative;
+      overflow: hidden;
+      min-height: 170px;
+      border-radius: 18px;
+      border: 1px solid rgba(255,255,255,.2);
+      background: linear-gradient(145deg, rgba(54,162,255,.18), rgba(54,244,166,.12));
+      padding: 16px;
+      transition: transform .25s;
+    }
+
+    .project-card:hover { transform: translateY(-5px) rotateX(4deg); }
+    .project-card:active { transform: translateY(-1px) scale(.985); }
+
+    .project-card.hide {
+      opacity: .2;
+      transform: scale(.95);
+      pointer-events: none;
+      filter: grayscale(.3);
+    }
+
+    .project-card::after {
+      content: "Click to launch demo";
+      position: absolute;
+      right: 12px;
+      bottom: 10px;
+      font-size: .82rem;
+      color: #e8f7ff;
+      opacity: .8;
+    }
+
+    .project-tags {
+      margin-top: 10px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .project-tag {
+      font-size: .74rem;
+      border: 1px solid rgba(255,255,255,.22);
+      border-radius: 999px;
+      padding: 4px 8px;
+      background: rgba(255,255,255,.08);
+    }
+
+    .declaration {
+      background: linear-gradient(120deg, rgba(54,162,255,.2), rgba(255,159,26,.2));
+    }
+
+    .declaration-intro {
+      text-align: center;
+      line-height: 1.8;
+      margin-bottom: 12px;
+    }
+
+    .manifesto-cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 10px;
+      margin: 10px 0 12px;
+    }
+
+    .manifesto-card {
+      border: 1px solid rgba(255,255,255,.24);
+      border-radius: 12px;
+      padding: 10px 12px;
+      background: rgba(9,28,60,.52);
+      cursor: pointer;
+      transition: transform .2s, box-shadow .2s, border-color .2s;
+      text-align: center;
+      font-weight: 700;
+    }
+
+    .manifesto-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 10px 20px rgba(54,162,255,.25);
+    }
+
+    .manifesto-card.active {
+      border-color: rgba(167,242,255,.85);
+      background: linear-gradient(120deg, rgba(54,162,255,.45), rgba(54,244,166,.3));
+      color: #fff;
+    }
+
+    .declaration-console {
+      border: 1px solid rgba(255,255,255,.2);
+      border-radius: 12px;
+      padding: 12px;
+      background: rgba(0,0,0,.22);
+      min-height: 90px;
+      line-height: 1.7;
+      white-space: pre-wrap;
+    }
+
+    .readiness-track {
+      margin-top: 12px;
+      height: 14px;
+      border-radius: 999px;
+      background: rgba(255,255,255,.14);
+      overflow: hidden;
+      border: 1px solid rgba(255,255,255,.2);
+    }
+
+    .readiness-fill {
+      height: 100%;
+      width: 72%;
+      background: linear-gradient(90deg, #56b4ff, #66ffcf, #ffc06c);
+      transition: width .4s ease;
+    }
+
+    .declaration-actions {
+      margin-top: 10px;
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+
+    .contact-grid {
+      display: grid;
+      grid-template-columns: 1fr 1.2fr;
+      gap: 16px;
+    }
+
+    .contact-info-list {
+      margin-top: 8px;
+      display: grid;
+      gap: 10px;
+    }
+
+    .contact-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: 1px solid rgba(255,255,255,.22);
+      background: rgba(7,24,54,.45);
+      transition: transform .2s, box-shadow .2s, border-color .2s;
+    }
+
+    .contact-item:hover {
+      transform: translateY(-2px);
+      border-color: rgba(166,232,255,.8);
+      box-shadow: 0 10px 22px rgba(54,162,255,.22);
+    }
+
+    .contact-icon {
+      width: 32px;
+      height: 32px;
+      border-radius: 10px;
+      display: grid;
+      place-items: center;
+      background: linear-gradient(130deg, rgba(54,162,255,.5), rgba(54,244,166,.3));
+      font-size: 1rem;
+      flex-shrink: 0;
+    }
+
+    .contact-lab {
+      display: grid;
+      gap: 12px;
+      align-content: start;
+    }
+
+    .action-buttons {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .neon-btn {
+      border: 1px solid rgba(255,255,255,.26);
+      background: linear-gradient(120deg, rgba(54,162,255,.28), rgba(54,244,166,.2));
+      color: #eaf4ff;
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform .2s, box-shadow .2s;
+    }
+
+    .neon-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 20px rgba(54,162,255,.3);
+    }
+    .neon-btn:active { transform: translateY(0) scale(.97); }
+
+    .msg-screen {
+      min-height: 130px;
+      border-radius: 12px;
+      border: 1px solid rgba(255,255,255,.2);
+      background: rgba(0,0,0,.24);
+      padding: 12px;
+      line-height: 1.7;
+      white-space: pre-wrap;
+    }
+
+    .availability-panel {
+      border: 1px solid rgba(255,255,255,.2);
+      border-radius: 12px;
+      padding: 10px 12px;
+      background: rgba(10,24,56,.46);
+    }
+
+    .availability-days {
+      margin-top: 8px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .day-chip {
+      border: 1px solid rgba(255,255,255,.22);
+      border-radius: 999px;
+      padding: 6px 10px;
+      background: rgba(255,255,255,.06);
+      cursor: pointer;
+      font-size: .86rem;
+      transition: transform .18s, background .18s, border-color .18s;
+    }
+
+    .day-chip:hover {
+      transform: translateY(-1px);
+      border-color: rgba(155,212,255,.6);
+    }
+
+    .day-chip.active {
+      background: linear-gradient(120deg, rgba(77,162,255,.45), rgba(54,244,166,.35));
+      border-color: rgba(177,233,255,.8);
+    }
+
+    .orb-wrap {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .energy-orb {
+      width: 52px;
+      height: 52px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 30% 30%, #c8f7ff, #55baff 45%, #274bcf 72%);
+      box-shadow: 0 0 18px rgba(119,188,255,.6);
+      animation: orbPulse 2.2s ease-in-out infinite;
+    }
+
+    @keyframes orbPulse {
+      0%,100% { transform: scale(1); filter: hue-rotate(0deg); }
+      50% { transform: scale(1.12); filter: hue-rotate(20deg); }
+    }
+
+    .modal {
+      position: fixed;
+      inset: 0;
+      background: rgba(2,10,25,.75);
+      backdrop-filter: blur(6px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 200;
+      padding: 20px;
+    }
+
+    .modal.show { display: flex; }
+
+    .modal-content {
+      width: min(720px, 96vw);
+      background: #071a3d;
+      border: 1px solid rgba(255,255,255,.2);
+      border-radius: 16px;
+      padding: 16px;
+      position: relative;
+      box-shadow: var(--shadow);
+    }
+
+    .demo-tip {
+      font-size: .86rem;
+      opacity: .82;
+      margin-top: 8px;
+      text-align: right;
+    }
+
+    .close {
+      position: absolute;
+      right: 12px;
+      top: 8px;
+      font-size: 1.4rem;
+      cursor: pointer;
+    }
+
+    #demoCanvas {
+      width: 100%;
+      height: 280px;
+      border-radius: 12px;
+      background: #05142f;
+      border: 1px solid rgba(255,255,255,.15);
+      display: block;
+    }
+
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 30px;
+      transform: translateX(-50%) translateY(120px);
+      padding: 12px 20px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--green), var(--orange));
+      color: #04263f;
+      font-weight: 800;
+      z-index: 250;
+      transition: transform .45s ease;
+      box-shadow: 0 12px 26px rgba(0,0,0,.35);
+    }
+
+    .toast.show { transform: translateX(-50%) translateY(0); }
+
+    footer {
+      text-align: center;
+      padding: 26px 16px 36px;
+      color: #d4e7ff;
+      opacity: .9;
+    }
+
+    @media (max-width: 900px) {
+      .about-grid, .contact-grid { grid-template-columns: 1fr; }
+      section { padding-top: 86px; }
+    }
+
+    @media (max-width: 560px) {
+      .nav-wrap { flex-direction: column; align-items: flex-start; }
+      nav { width: 100%; }
+      nav a { flex: 1; text-align: center; }
+      .dial { width: 180px; height: 180px; }
+      .dial::before { width: 128px; height: 128px; }
+      .action-buttons { grid-template-columns: 1fr; }
+      .about-stats { grid-template-columns: 1fr 1fr; }
+      .hero-stats { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="aurora-layer"></div>
+  <div class="nebula-layer"></div>
+  <div class="starfield-layer"></div>
+  <div class="moon"></div>
+  <div class="horizon-layer"></div>
+  <div class="meteor-layer">
+    <span class="meteor"></span>
+    <span class="meteor"></span>
+    <span class="meteor"></span>
+  </div>
+  <canvas id="particleField"></canvas>
+  <div class="grid-overlay"></div>
+  <div class="charging-wave" id="chargeWave"></div>
+
+  <header>
+    <div class="nav-wrap">
+      <div class="logo">⚡ Kang Jiandong · Interactive Energy Station</div>
+      <nav>
+        <a href="#hero">Home</a>
+        <a href="#about">About Me</a>
+        <a href="#education">Education</a>
+        <a href="#resume-plus">Internship Profile</a>
+        <a href="#skills">Skills</a>
+        <a href="#projects">Creative Projects</a>
+        <a href="#declaration">Internship Statement</a>
+        <a href="#contact">Contact Me</a>
+      </nav>
+    </div>
+  </header>
+
+  <section id="hero" class="hero">
+    <div class="hero-core" id="heroCore">
+      <div class="hero-badge">Starry Energy Hub · Kang Jiandong Portfolio</div>
+      <h1>Kang Jiandong · Sophomore in Vehicle Engineering</h1>
+      <p id="heroSubtitle">Summer Internship · Creative Interactive Developer</p>
+      <div class="hero-modes" id="heroModes">
+        <button class="hero-mode-btn active" type="button" data-mode="focus">Focus Mode</button>
+        <button class="hero-mode-btn" type="button" data-mode="spark">Inspiration Mode</button>
+        <button class="hero-mode-btn" type="button" data-mode="team">Collaboration Mode</button>
+      </div>
+      <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
+        <button class="charge-btn" id="exploreBtn">Power Up & Explore</button>
+        <button class="role-btn" id="viewProjectsBtn" type="button">Jump to Projects</button>
+      </div>
+      <div class="energy-lines" aria-hidden="true">
+        <span></span><span></span><span></span><span></span><span></span>
+      </div>
+      <div class="hero-stats">
+        <div class="hero-stat"><strong data-count="9" class="counter">0</strong><span>Practice Milestones</span></div>
+        <div class="hero-stat"><strong data-count="5" class="counter">0</strong><span>Creative Tracks</span></div>
+        <div class="hero-stat"><strong data-count="24" class="counter">0</strong><span>Hours per Week</span></div>
+      </div>
+      <div class="scroll-cue">↓ Scroll to explore my growth track and creative projects</div>
+    </div>
+  </section>
+
+  <section id="about">
+    <div class="panel about-grid">
+      <div>
+        <h2 class="section-title">About Me</h2>
+        <p>I am Kang Jiandong, a sophomore in Vehicle Engineering at Qingdao University of Technology. I combine engineering logic and interaction design into practical outcomes.</p>
+        <div class="role-switch" id="roleSwitch">
+          <button class="role-btn active" type="button" data-role="engineer">Engineering View</button>
+          <button class="role-btn" type="button" data-role="creative">Creative View</button>
+          <button class="role-btn" type="button" data-role="team">Team Collaboration View</button>
+        </div>
+        <div class="about-console" id="aboutConsole">Engineering view: decompose first, validate in layers, and close the loop with parameters, constraints, and outcomes.</div>
+        <div class="about-stats" id="aboutStats">
+          <button class="stat-chip" type="button" data-tip="In courses/projects, I often handle data collection, organization, and presentation.">📚 Learning & Execution</button>
+          <button class="stat-chip" type="button" data-tip="I can build interactive presentations with HTML/CSS/JS and quickly bridge domain context.">💻 Frontend & Visualization</button>
+          <button class="stat-chip" type="button" data-tip="I collaborate effectively and keep tracking tasks until completion.">🤝 Communication & Follow-up</button>
+        </div>
+      </div>
+      <div class="meter">
+        <h3>My Energy Gauge</h3>
+        <div class="dial" id="dial"><div class="dial-value" id="dialValue">72%</div></div>
+        <button class="charge-small" id="boostBtn">+10 Energy, Click to Charge</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="education">
+    <div class="panel">
+      <h2 class="section-title">Education</h2>
+      <div class="edu-lab">
+        <strong>Growth Track Console</strong>
+        <div class="term-switch" id="termSwitch">
+          <button class="term-btn active" type="button" data-term="t1">Year-1 Foundations</button>
+          <button class="term-btn" type="button" data-term="t2">Year-2 Integration</button>
+          <button class="term-btn" type="button" data-term="t3">Internship Sprint</button>
+        </div>
+        <div class="edu-console" id="eduConsole">Year-1 Foundations: strengthened engineering drawing, mechanical basics, and engineering mechanics; built a learn-then-build habit.</div>
+        <div class="edu-tags" id="eduTags">
+          <span class="edu-tag">Engineering Drawing</span>
+          <span class="edu-tag">Mechanical Design Fundamentals</span>
+          <span class="edu-tag">Engineering Mechanics</span>
+        </div>
+      </div>
+      <div class="timeline">
+        <div class="edu-card">
+          <div class="edu-inner">
+            <div class="edu-front">
+              <h3>2024 - Present</h3>
+              <p><strong>Qingdao University of Technology</strong> · Vehicle Engineering · Undergraduate Sophomore</p>
+              <p>Focus: mechanical design fundamentals, automotive structure, engineering mechanics, and CAD modeling.</p>
+            </div>
+            <div class="edu-back">
+              <h3>Campus Keywords</h3>
+              <p>Systems Thinking / Engineering Practice / Teamwork / Continuous Learning</p>
+            </div>
+          </div>
+        </div>
+        <div class="edu-card">
+          <div class="edu-inner">
+            <div class="edu-front">
+              <h3>Practical Growth</h3>
+              <p>Handled data organization, structural analysis, and visual reporting in course projects.</p>
+              <p>Strong at quickly understanding tasks and splitting them into executable steps.</p>
+            </div>
+            <div class="edu-back">
+              <h3>Internship Goal</h3>
+              <p>Looking for automotive, technical support, product operations, or creative interaction internship opportunities.</p>
+            </div>
+          </div>
+        </div>
+        <div class="edu-card">
+          <div class="edu-inner">
+            <div class="edu-front">
+              <h3>Capability Map</h3>
+              <p>Course path: mechanical basics → vehicle structures → data & control.</p>
+              <p>Goal: convert coursework into executable project capabilities.</p>
+            </div>
+            <div class="edu-back">
+              <h3>Methodology</h3>
+              <p>Decompose → Model & Analyze → Visualize → Iterate</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="resume-plus">
+    <div class="panel">
+      <h2 class="section-title">Internship Profile Extension (Detailed)</h2>
+      <div class="quick-sheet">
+        <span class="quick-chip">📱 15284684682</span>
+        <span class="quick-chip">📧 529196893@qq.com</span>
+        <span class="quick-chip">📍 Qingdao</span>
+        <span class="quick-chip">🎯 Summer Internship｜Open to various roles</span>
+      </div>
+      <div class="dossier-grid">
+        <div class="dossier-card" tabindex="0">
+          <div class="dossier-inner">
+            <div class="dossier-face dossier-front">
+              <h4>👤 Personal Info Card</h4>
+              <small>Flip for profile details</small>
+            </div>
+            <div class="dossier-face dossier-back">
+              Name: Kang Jiandong<br>
+              University: Qingdao University of Technology<br>
+              Major: Vehicle Engineering<br>
+              Year: Sophomore
+            </div>
+          </div>
+        </div>
+        <div class="dossier-card" tabindex="0">
+          <div class="dossier-inner">
+            <div class="dossier-face dossier-front">
+              <h4>🎯 Career Intention Card</h4>
+              <small>Flip for role direction</small>
+            </div>
+            <div class="dossier-face dossier-back">
+              Summer/Campus internship; open role preferences.<br>
+              Preferred: automotive, technical support, project assistant, operations, quality management, and sales support.
+            </div>
+          </div>
+        </div>
+        <div class="dossier-card" tabindex="0">
+          <div class="dossier-inner">
+            <div class="dossier-face dossier-front">
+              <h4>🎓 Education Card</h4>
+              <small>Flip for course structure</small>
+            </div>
+            <div class="dossier-face dossier-back">
+              QUT | Vehicle Engineering | Undergraduate (Sophomore)<br>
+              Core courses: engineering drawing, mechanical design basics, automotive structure/theory, engineering mechanics, control engineering, CAD drafting.
+            </div>
+          </div>
+        </div>
+        <div class="dossier-card" tabindex="0">
+          <div class="dossier-inner">
+            <div class="dossier-face dossier-front">
+              <h4>🧩 Practice Card</h4>
+              <small>Flip for campus practice</small>
+            </div>
+            <div class="dossier-face dossier-back">
+              Course projects/labs: collected materials, organized data, and summarized results for presentation.<br>
+              Student affairs: event organization, information tracking, announcements, and coordination.<br>
+              Volunteer work: order maintenance, material handling, and reception support.
+            </div>
+          </div>
+        </div>
+        <div class="dossier-card" tabindex="0">
+          <div class="dossier-inner">
+            <div class="dossier-face dossier-front">
+              <h4>🛠 Skills & Tools Card</h4>
+              <small>Flip for tool stack</small>
+            </div>
+            <div class="dossier-face dossier-back">
+              Word / Excel / PPT<br>
+              CAD / SolidWorks<br>
+              MATLAB / Python<br>
+              HTML / CSS / JavaScript
+            </div>
+          </div>
+        </div>
+        <div class="dossier-card" tabindex="0">
+          <div class="dossier-inner">
+            <div class="dossier-face dossier-front">
+              <h4>🔑 Fit Keywords Card</h4>
+              <small>Flip for role-fit points</small>
+            </div>
+            <div class="dossier-face dossier-back">
+              Documentation | Spreadsheets | Formatting | Data Entry | Information Tracking<br>
+              Teamwork | Execution | Task Follow-up | On-site Support
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="skills">
+    <div class="panel">
+      <h2 class="section-title">Skills (Click to Charge)</h2>
+      <div class="skills" id="skillsWrap"></div>
+    </div>
+  </section>
+
+  <section id="projects">
+    <div class="panel">
+      <h2 class="section-title">Creative Project Showcase</h2>
+      <div class="project-toolbar" id="projectToolbar">
+        <button class="project-filter active" data-filter="all" type="button">All</button>
+        <button class="project-filter" data-filter="simulation" type="button">Simulation</button>
+        <button class="project-filter" data-filter="visual" type="button">Visualization</button>
+        <button class="project-filter" data-filter="resume" type="button">Interactive Resume</button>
+      </div>
+      <div class="projects">
+        <article class="project-card" data-demo="car" data-type="simulation visual"> 
+          <h3>Vehicle Parameter Real-time Simulator</h3>
+          <p>Drive speed curves in real time with throttle/resistance parameters to simulate vehicle response.</p>
+          <div class="project-tags"><span class="project-tag">Real-time Params</span><span class="project-tag">Control Feedback</span></div>
+        </article>
+        <article class="project-card" data-demo="resume" data-type="resume visual">
+          <h3>Battery-style Interactive Resume Generator</h3>
+          <p>Input profile info to auto-generate an animated resume page.</p>
+          <div class="project-tags"><span class="project-tag">Template Switch</span><span class="project-tag">Dynamic Scan</span></div>
+        </article>
+        <article class="project-card" data-demo="traffic" data-type="visual simulation">
+          <h3>Creative City Traffic Visualization</h3>
+          <p>Use particle flow and hotspot colors to present urban traffic energy pulses.</p>
+          <div class="project-tags"><span class="project-tag">Hotspot Analysis</span><span class="project-tag">Flow Representation</span></div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section id="declaration">
+    <div class="panel declaration">
+      <h2 class="section-title" style="justify-content:center;">Internship Statement</h2>
+      <p class="declaration-intro">I do not just want to complete tasks—I want to deliver quality, rhythm, and measurable impact.<br>Select a manifesto module to activate my internship mode in real time:</p>
+      <div class="manifesto-cards" id="manifestoCards">
+        <button class="manifesto-card active" type="button" data-msg="Engineering mode: decompose first, implement in layers, and validate with results.">Engineering Thinking</button>
+        <button class="manifesto-card" type="button" data-msg="Execution mode: start from fundamentals, streamline process, and solidify details.">Execution Support</button>
+        <button class="manifesto-card" type="button" data-msg="Creative mode: improve presentation and experience without sacrificing stability.">Creative Acceleration</button>
+      </div>
+      <div class="declaration-console" id="declarationConsole">Engineering mode: decompose first, implement in layers, and validate with results.</div>
+      <div class="readiness-track"><div class="readiness-fill" id="readinessFill"></div></div>
+      <div class="declaration-actions">
+        <button class="neon-btn" type="button" id="boostReadinessBtn">+10% Internship Readiness</button>
+        <button class="neon-btn" type="button" id="resetReadinessBtn">Reset Readiness</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="contact">
+    <div class="panel contact-grid">
+      <div>
+        <h2 class="section-title">Contact Me</h2>
+        <div class="contact-info-list">
+          <div class="contact-item"><span class="contact-icon">📱</span><span><strong>Phone: </strong>15284684682</span></div>
+          <div class="contact-item"><span class="contact-icon">📧</span><span><strong>Email: </strong>529196893@qq.com</span></div>
+          <div class="contact-item"><span class="contact-icon">📍</span><span><strong>Location: </strong>Qingdao</span></div>
+          <div class="contact-item"><span class="contact-icon">🎯</span><span><strong>Target Role: </strong>Summer internship (open roles, preference for automotive/tech/creative)</span></div>
+        </div>
+      </div>
+      <div class="contact-lab">
+        <div class="orb-wrap">
+          <div class="energy-orb" aria-hidden="true"></div>
+          <div>
+            <strong>Interactive Contact Console</strong><br>
+            <small>Use the actions below to connect quickly.</small>
+          </div>
+        </div>
+        <div class="action-buttons">
+          <button class="neon-btn" type="button" id="copyPhoneBtn">Copy Phone</button>
+          <button class="neon-btn" type="button" id="copyMailBtn">Copy Email</button>
+          <button class="neon-btn" type="button" id="mailDraftBtn">Open Email Draft</button>
+          <button class="neon-btn" type="button" id="availabilityBtn">Cycle Availability</button>
+        </div>
+        <div class="msg-screen" id="contactScreen">>>> Kang Jiandong | Vehicle Engineering Sophomore | Summer Internship Candidate\n>>> Ready to connect: copy contacts / open email draft / view availability schedule</div>
+        <div class="availability-panel">
+          <strong>Availability Radar (Clickable)</strong>
+          <div class="availability-days" id="dayChips"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <footer>Made with ❤️ & 100% Energy by Kang Jiandong · Summer Internship Edition</footer>
+
+  <div class="modal" id="projectModal" aria-hidden="true">
+    <div class="modal-content">
+      <span class="close" id="closeModal">✕</span>
+      <h3 id="demoTitle">Interactive Demo</h3>
+      <canvas id="demoCanvas" width="680" height="280"></canvas>
+    </div>
+  </div>
+
+  <div class="toast" id="toast">Action completed ⚡</div>
+
+  <script>
+    const chargeWave = document.getElementById('chargeWave');
+    const exploreBtn = document.getElementById('exploreBtn');
+    const viewProjectsBtn = document.getElementById('viewProjectsBtn');
+    const boostBtn = document.getElementById('boostBtn');
+    const dial = document.getElementById('dial');
+    const dialValue = document.getElementById('dialValue');
+    let energy = 72;
+
+    const triggerWave = () => {
+      chargeWave.classList.remove('active');
+      void chargeWave.offsetWidth;
+      chargeWave.classList.add('active');
+    };
+
+    const heroSubtitle = document.getElementById('heroSubtitle');
+    const heroCore = document.getElementById('heroCore');
+    const heroModeText = {
+      focus: 'Focus Mode：Value structured thinking and high-quality execution。',
+      spark: 'Inspiration Mode：Turn engineering content into memorable interactive expression。',
+      team: 'Collaboration Mode：Integrate into teams quickly，Proactively support and steadily push forward。'
+    };
+    document.querySelectorAll('.hero-mode-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.hero-mode-btn').forEach(i => i.classList.remove('active'));
+        btn.classList.add('active');
+        heroSubtitle.textContent = heroModeText[btn.dataset.mode];
+        triggerWave();
+      });
+    });
+
+    document.querySelectorAll('.counter').forEach(counter => {
+      const target = Number(counter.dataset.count);
+      let val = 0;
+      const step = () => {
+        val += Math.max(1, Math.ceil(target / 28));
+        if (val >= target) counter.textContent = target;
+        else {
+          counter.textContent = val;
+          requestAnimationFrame(step);
+        }
+      };
+      requestAnimationFrame(step);
+    });
+
+    heroCore.addEventListener('mousemove', (e) => {
+      const rect = heroCore.getBoundingClientRect();
+      const dx = (e.clientX - rect.left) / rect.width - 0.5;
+      const dy = (e.clientY - rect.top) / rect.height - 0.5;
+      heroCore.style.transform = `perspective(1000px) rotateX(${(-dy * 3).toFixed(2)}deg) rotateY(${(dx * 3).toFixed(2)}deg)`;
+    });
+    heroCore.addEventListener('mouseleave', () => {
+      heroCore.style.transform = 'perspective(1000px) rotateX(0deg) rotateY(0deg)';
+    });
+
+    exploreBtn.addEventListener('click', () => {
+      triggerWave();
+      setTimeout(() => {
+        document.getElementById('about').scrollIntoView({ behavior: 'smooth' });
+      }, 360);
+    });
+
+    viewProjectsBtn.addEventListener('click', () => {
+      triggerWave();
+      document.getElementById('projects').scrollIntoView({ behavior: 'smooth' });
+    });
+
+    boostBtn.addEventListener('click', () => {
+      energy = Math.min(100, energy + 10);
+      dialValue.textContent = energy + '%';
+      const deg = (energy / 100) * 360;
+      dial.style.background = `conic-gradient(var(--green) 0deg, var(--blue) ${Math.max(deg - 60, 0)}deg, var(--orange) ${deg}deg, rgba(255,255,255,.12) ${deg}deg)`;
+      triggerWave();
+    });
+
+    const aboutConsole = document.getElementById('aboutConsole');
+    const roleTextMap = {
+      engineer: 'Engineering view: decompose first, validate in layers, and close the loop with parameters, constraints, and outcomes.',
+      creative: 'Creative view: turn abstract information into perceivable experiences through dynamic interfaces.',
+      team: 'Collaboration view: understand team goals first, support execution proactively, and follow tasks through to closure.'
+    };
+    document.querySelectorAll('.role-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.role-btn').forEach(i => i.classList.remove('active'));
+        btn.classList.add('active');
+        aboutConsole.textContent = roleTextMap[btn.dataset.role];
+        triggerWave();
+      });
+    });
+
+    document.querySelectorAll('.stat-chip').forEach(chip => {
+      chip.addEventListener('click', () => {
+        aboutConsole.textContent = chip.dataset.tip;
+        chip.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.05)' }, { transform: 'scale(1)' }], { duration: 280 });
+      });
+    });
+
+    const eduConsole = document.getElementById('eduConsole');
+    const eduTags = document.getElementById('eduTags');
+    const termInfo = {
+      t1: {
+        text: 'Year-1 Foundations: strengthened engineering drawing, mechanical basics, and engineering mechanics; built a learn-then-build habit.',
+        tags: ['Engineering Drawing', 'Mechanical Design Fundamentals', 'Engineering Mechanics']
+      },
+      t2: {
+        text: 'Year-2 Integration: combined vehicle-engineering coursework with frontend visualization to express parameters, process, and outcomes.',
+        tags: ['Automotive Structure', 'CAD Modeling', 'HTML/CSS/JS']
+      },
+      t3: {
+        text: 'Internship Sprint: focused on documentation, data handling, on-site support, and reporting to build a practical starter checklist.',
+        tags: ['Documentation', 'Data Processing', 'Communication & Reporting']
+      }
+    };
+
+    function renderTerm(termKey) {
+      const data = termInfo[termKey];
+      eduConsole.textContent = data.text;
+      eduTags.innerHTML = data.tags.map(t => `<span class=\"edu-tag\">${t}</span>`).join('');
+      triggerWave();
+    }
+
+    document.querySelectorAll('.term-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.term-btn').forEach(i => i.classList.remove('active'));
+        btn.classList.add('active');
+        renderTerm(btn.dataset.term);
+      });
+    });
+
+    const skills = [
+      { name: 'Vehicle Structure Cognition', level: 78 },
+      { name: 'Mechanical Drafting / CAD', level: 82 },
+      { name: 'Engineering Problem Decomposition', level: 85 },
+      { name: 'HTML / CSS / JavaScript', level: 88 },
+      { name: 'React Frontend Development', level: 74 },
+      { name: 'Creative Interaction Design', level: 90 }
+    ];
+
+    const skillsWrap = document.getElementById('skillsWrap');
+
+    function beep() {
+      const ac = new (window.AudioContext || window.webkitAudioContext)();
+      const osc = ac.createOscillator();
+      const gain = ac.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(650, ac.currentTime);
+      gain.gain.setValueAtTime(0.0001, ac.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.18, ac.currentTime + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0001, ac.currentTime + 0.14);
+      osc.connect(gain);
+      gain.connect(ac.destination);
+      osc.start();
+      osc.stop(ac.currentTime + 0.15);
+    }
+
+    skills.forEach(skill => {
+      const card = document.createElement('div');
+      card.className = 'skill';
+      card.innerHTML = `
+        <strong>${skill.name}</strong>
+        <div class="battery"><div class="battery-fill" style="width:${skill.level}%"></div></div>
+        <small>Current charge: ${skill.level}% (click to boost)</small>
+      `;
+      card.addEventListener('click', () => {
+        skill.level = Math.min(100, skill.level + 8);
+        card.querySelector('.battery-fill').style.width = `${skill.level}%`;
+        card.querySelector('small').textContent = `Current charge: ${skill.level}% (click to boost)`;
+        beep();
+      });
+      skillsWrap.appendChild(card);
+    });
+
+    const modal = document.getElementById('projectModal');
+    const demoTitle = document.getElementById('demoTitle');
+    const closeModal = document.getElementById('closeModal');
+    const demoCanvas = document.getElementById('demoCanvas');
+    const dctx = demoCanvas.getContext('2d');
+    let demoTimer = null;
+
+    function clearDemoTimer() {
+      if (demoTimer) {
+        cancelAnimationFrame(demoTimer);
+        demoTimer = null;
+      }
+      if (demoCanvas.cleanupResume) {
+        demoCanvas.cleanupResume();
+        demoCanvas.cleanupResume = null;
+      }
+    }
+
+    function runCarDemo() {
+      let t = 0;
+      let throttle = .55;
+      let speed = 46;
+      let rpm = 2200;
+      const onMove = (e) => {
+        const rect = demoCanvas.getBoundingClientRect();
+        throttle = Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width));
+      };
+      demoCanvas.addEventListener('mousemove', onMove);
+      const loop = () => {
+        t += 0.03;
+        dctx.clearRect(0, 0, demoCanvas.width, demoCanvas.height);
+        dctx.fillStyle = '#06172f';
+        dctx.fillRect(0, 0, demoCanvas.width, demoCanvas.height);
+
+        speed += (throttle * 180 - speed) * .06;
+        rpm += ((1100 + throttle * 5600) - rpm) * .09;
+
+        dctx.strokeStyle = '#2de4ff';
+        dctx.lineWidth = 2;
+        dctx.beginPath();
+        for (let x = 0; x < demoCanvas.width; x += 3) {
+          const y = 188 - Math.sin((x * 0.022) + t * (1 + throttle)) * (26 + throttle * 42) - Math.cos(t * 2.2) * 8;
+          if (x === 0) dctx.moveTo(x, y);
+          else dctx.lineTo(x, y);
+        }
+        dctx.stroke();
+
+        dctx.fillStyle = 'rgba(56,242,168,.15)';
+        dctx.fillRect(20, 220, 260, 22);
+        dctx.fillStyle = '#38f2a8';
+        dctx.fillRect(20, 220, 260 * throttle, 22);
+
+        dctx.fillStyle = '#38f2a8';
+        dctx.font = 'bold 18px sans-serif';
+        dctx.fillText('Vehicle Parameter Simulator (move mouse horizontally to adjust throttle)', 16, 30);
+        dctx.font = 'bold 16px sans-serif';
+        dctx.fillStyle = '#d8eeff';
+        dctx.fillText(`Current speed: ${speed.toFixed(1)} km/h`, 18, 62);
+        dctx.fillText(`Engine RPM: ${Math.round(rpm)} rpm`, 18, 88);
+        dctx.fillText(`Throttle: ${Math.round(throttle * 100)}%`, 18, 114);
+
+        dctx.strokeStyle = '#ffb347';
+        dctx.beginPath();
+        dctx.arc(560, 150, 74, Math.PI * .75, Math.PI * .75 + throttle * Math.PI * 1.5);
+        dctx.stroke();
+        dctx.fillStyle = '#ffcf7a';
+        dctx.font = 'bold 14px sans-serif';
+        dctx.fillText('Power Load', 526, 235);
+        demoTimer = requestAnimationFrame(loop);
+      };
+      loop();
+      demoCanvas.cleanupResume = () => demoCanvas.removeEventListener('mousemove', onMove);
+    }
+
+    function runResumeDemo() {
+      const templates = [
+        { accent: '#36f4a6', role: 'Creative Interactive Developer', status: 'High-energy mode · Internship-ready now', tag: 'Power Sprint' },
+        { accent: '#36a2ff', role: 'Vehicle Engineering x Frontend Interaction', status: 'Systems Thinking · Stable Output', tag: 'Tech Geek' },
+        { accent: '#ff9f1a', role: 'Visualization Experience Designer', status: 'Fully Charged Rhythm · InspirationOnline', tag: 'Creative Burst' }
+      ];
+      let current = 0;
+      let scan = -demoCanvas.width;
+      let pulse = 0;
+
+      const clickSwitch = () => { current = (current + 1) % templates.length; };
+      demoCanvas.addEventListener('click', clickSwitch);
+
+      const loop = () => {
+        pulse += 0.04;
+        scan += 6;
+        if (scan > demoCanvas.width * 1.5) scan = -demoCanvas.width;
+        const theme = templates[current];
+
+        dctx.clearRect(0, 0, demoCanvas.width, demoCanvas.height);
+        dctx.fillStyle = '#04152f';
+        dctx.fillRect(0, 0, demoCanvas.width, demoCanvas.height);
+
+        for (let i = 0; i < 7; i++) {
+          dctx.fillStyle = `hsla(${170 + i * 20 + Math.sin(pulse + i) * 10}, 90%, 60%, .08)`;
+          dctx.fillRect(0, i * 40 + Math.sin(pulse + i) * 10, demoCanvas.width, 28);
+        }
+
+        dctx.fillStyle = 'rgba(4,20,48,.95)';
+        dctx.strokeStyle = theme.accent;
+        dctx.lineWidth = 2;
+        dctx.fillRect(54, 36, 300, 206);
+        dctx.strokeRect(54, 36, 300, 206);
+
+        const badgeGrad = dctx.createLinearGradient(70, 0, 230, 0);
+        badgeGrad.addColorStop(0, 'rgba(255,255,255,.12)');
+        badgeGrad.addColorStop(1, theme.accent + 'CC');
+        dctx.fillStyle = badgeGrad;
+        dctx.fillRect(70, 54, 132, 26);
+
+        dctx.fillStyle = '#ecf5ff';
+        dctx.font = 'bold 14px sans-serif';
+        dctx.fillText(theme.tag, 80, 72);
+        dctx.font = 'bold 19px sans-serif';
+        dctx.fillText('Kang Jiandong', 74, 112);
+        dctx.font = '14px sans-serif';
+        dctx.fillText('Qingdao University of Technology · Vehicle Engineering Sophomore', 74, 136);
+        dctx.fillText(`Identity: ${theme.role}`, 74, 162);
+        dctx.fillText(`Status: ${theme.status}`, 74, 186);
+        dctx.fillStyle = theme.accent;
+        dctx.fillText('Goal: Summer internship · power projects with creativity', 74, 214);
+
+        const cx = 520, cy = 140;
+        dctx.strokeStyle = 'rgba(255,255,255,.2)';
+        dctx.lineWidth = 1;
+        for (let r = 26; r <= 96; r += 18) {
+          dctx.beginPath();
+          dctx.arc(cx, cy, r, 0, Math.PI * 2);
+          dctx.stroke();
+        }
+        dctx.beginPath();
+        dctx.moveTo(cx, 40); dctx.lineTo(cx, 240);
+        dctx.moveTo(425, cy); dctx.lineTo(615, cy);
+        dctx.stroke();
+
+        dctx.beginPath();
+        dctx.strokeStyle = theme.accent;
+        dctx.lineWidth = 2.4;
+        dctx.moveTo(cx, cy);
+        dctx.lineTo(cx + Math.cos(pulse * 2.2) * 96, cy + Math.sin(pulse * 2.2) * 96);
+        dctx.stroke();
+
+        const scanGrad = dctx.createLinearGradient(scan, 0, scan + 180, 0);
+        scanGrad.addColorStop(0, 'rgba(255,255,255,0)');
+        scanGrad.addColorStop(.5, theme.accent + 'AA');
+        scanGrad.addColorStop(1, 'rgba(255,255,255,0)');
+        dctx.fillStyle = scanGrad;
+        dctx.fillRect(scan, 30, 180, 220);
+
+        dctx.fillStyle = '#d9ebff';
+        dctx.font = 'bold 13px sans-serif';
+        dctx.fillText('Click to switch template', 454, 245);
+        demoTimer = requestAnimationFrame(loop);
+      };
+      loop();
+
+      demoCanvas.cleanupResume = () => demoCanvas.removeEventListener('click', clickSwitch);
+    }
+
+    function runTrafficDemo() {
+      const roads = Array.from({ length: 8 }, (_, i) => 32 + i * 30);
+      const cars = Array.from({ length: 48 }, () => ({
+        lane: Math.floor(Math.random() * roads.length),
+        x: Math.random() * demoCanvas.width,
+        v: 1.2 + Math.random() * 2.6,
+        hot: Math.random()
+      }));
+      const hotSpots = [
+        { x: 180, y: 132, r: 80 },
+        { x: 360, y: 198, r: 90 },
+        { x: 560, y: 112, r: 70 }
+      ];
+      let flow = 0;
+      const loop = () => {
+        flow += .015;
+        dctx.fillStyle = 'rgba(4,18,45,.35)';
+        dctx.fillRect(0, 0, demoCanvas.width, demoCanvas.height);
+
+        roads.forEach((y, i) => {
+          dctx.strokeStyle = `rgba(120,170,255,${0.2 + (i % 2) * 0.08})`;
+          dctx.lineWidth = 2;
+          dctx.beginPath();
+          dctx.moveTo(0, y + Math.sin(flow + i) * 4);
+          dctx.lineTo(demoCanvas.width, y + Math.cos(flow + i * .7) * 4);
+          dctx.stroke();
+        });
+
+        hotSpots.forEach((h, i) => {
+          const g = dctx.createRadialGradient(h.x, h.y, 0, h.x, h.y, h.r + Math.sin(flow + i) * 10);
+          g.addColorStop(0, 'rgba(255,120,80,.30)');
+          g.addColorStop(1, 'rgba(255,120,80,0)');
+          dctx.fillStyle = g;
+          dctx.beginPath();
+          dctx.arc(h.x, h.y, h.r, 0, Math.PI * 2);
+          dctx.fill();
+        });
+
+        cars.forEach(c => {
+          c.x += c.v;
+          if (c.x > demoCanvas.width + 20) c.x = -20;
+          const y = roads[c.lane] + Math.sin(flow * 4 + c.x * .02) * 6;
+          dctx.fillStyle = c.hot > .65 ? '#ff9f6d' : '#71d7ff';
+          dctx.fillRect(c.x, y, 8, 4);
+        });
+
+        const congestion = (cars.filter(c => c.hot > .65).length / cars.length) * 100;
+        dctx.fillStyle = '#fff';
+        dctx.font = 'bold 18px sans-serif';
+        dctx.fillText('Creative City Traffic Visualization (Congestion Hotspots + Flow Intensity)', 18, 28);
+        dctx.font = 'bold 14px sans-serif';
+        dctx.fillText(`Real-time congestion index: ${congestion.toFixed(1)}%`, 18, 54);
+        dctx.fillText(`Traffic speed coefficient: ${(1.2 + Math.sin(flow * 2) * .6 + 1.6).toFixed(2)}`, 18, 76);
+        demoTimer = requestAnimationFrame(loop);
+      };
+      loop();
+    }
+
+    function openDemo(type) {
+      modal.classList.add('show');
+      modal.setAttribute('aria-hidden', 'false');
+      clearDemoTimer();
+      if (type === 'car') { demoTitle.textContent = 'Vehicle Parameter Real-time Simulator'; runCarDemo(); }
+      if (type === 'resume') { demoTitle.textContent = 'Battery-style Interactive Resume Generator'; runResumeDemo(); }
+      if (type === 'traffic') { demoTitle.textContent = 'Creative City Traffic Visualization'; runTrafficDemo(); }
+    }
+
+    document.querySelectorAll('.project-filter').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.project-filter').forEach(i => i.classList.remove('active'));
+        btn.classList.add('active');
+        const filter = btn.dataset.filter;
+        document.querySelectorAll('.project-card').forEach(card => {
+          if (filter === 'all') card.classList.remove('hide');
+          else card.classList.toggle('hide', !card.dataset.type.includes(filter));
+        });
+      });
+    });
+
+    document.querySelectorAll('.project-card').forEach(card => {
+      card.addEventListener('click', () => openDemo(card.dataset.demo));
+    });
+
+    closeModal.addEventListener('click', () => {
+      modal.classList.remove('show');
+      modal.setAttribute('aria-hidden', 'true');
+      clearDemoTimer();
+    });
+
+    modal.addEventListener('click', (e) => {
+      if (e.target === modal) {
+        modal.classList.remove('show');
+        modal.setAttribute('aria-hidden', 'true');
+        clearDemoTimer();
+      }
+    });
+
+    const toast = document.getElementById('toast');
+    const declarationConsole = document.getElementById('declarationConsole');
+    const readinessFill = document.getElementById('readinessFill');
+    const manifestoCards = document.querySelectorAll('.manifesto-card');
+    let readiness = 72;
+
+    manifestoCards.forEach(card => {
+      card.addEventListener('click', () => {
+        manifestoCards.forEach(i => i.classList.remove('active'));
+        card.classList.add('active');
+        declarationConsole.textContent = card.dataset.msg;
+        triggerWave();
+      });
+    });
+
+    function setReadiness(value) {
+      readiness = Math.max(0, Math.min(100, value));
+      readinessFill.style.width = readiness + '%';
+    }
+
+    document.getElementById('boostReadinessBtn').addEventListener('click', () => {
+      setReadiness(readiness + 10);
+      toast.textContent = `Internship readiness increased to ${readiness}% ⚡`;
+      toast.classList.add('show');
+      triggerWave();
+      setTimeout(() => toast.classList.remove('show'), 1600);
+    });
+
+    document.getElementById('resetReadinessBtn').addEventListener('click', () => {
+      setReadiness(72);
+      toast.textContent = 'Readiness reset to 72%';
+      toast.classList.add('show');
+      setTimeout(() => toast.classList.remove('show'), 1300);
+    });
+
+    document.addEventListener('click', (e) => {
+      const tag = e.target.closest('button, a, .skill, .project-card, .day-chip, .stat-chip, .term-btn, .manifesto-card');
+      if (!tag) return;
+      const ripple = document.createElement('span');
+      ripple.className = 'click-ripple';
+      ripple.style.left = `${e.clientX}px`;
+      ripple.style.top = `${e.clientY}px`;
+      document.body.appendChild(ripple);
+      setTimeout(() => ripple.remove(), 680);
+    });
+
+    const contactScreen = document.getElementById('contactScreen');
+    const phone = '15284684682';
+    const mail = '529196893@qq.com';
+
+    function pushContactMessage(text) {
+      contactScreen.textContent = text;
+      toast.textContent = 'Action completed ⚡';
+      toast.classList.add('show');
+      triggerWave();
+      setTimeout(() => toast.classList.remove('show'), 1600);
+    }
+
+    async function copyText(text, label) {
+      try {
+        await navigator.clipboard.writeText(text);
+        pushContactMessage(`>>> ${label} copied: ${text}\n>>> Tip: paste directly into chat/email.`);
+      } catch {
+        pushContactMessage(`>>> Clipboard permission unavailable in this browser.\n>>> Please copy manually: ${text}`);
+      }
+    }
+
+    document.getElementById('copyPhoneBtn').addEventListener('click', () => copyText(phone, 'Phone Number'));
+    document.getElementById('copyMailBtn').addEventListener('click', () => copyText(mail, 'Email'));
+    document.getElementById('mailDraftBtn').addEventListener('click', () => {
+      const subject = encodeURIComponent('Kang Jiandong - Summer Internship Inquiry');
+      const body = encodeURIComponent('Hello, I am Kang Jiandong (Vehicle Engineering sophomore at QUT). I would like to apply for a summer internship and look forward to discussing further.');
+      window.location.href = `mailto:${mail}?subject=${subject}&body=${body}`;
+      pushContactMessage('>>> Email draft opened.\n>>> If it did not open automatically, check your default mail client settings.');
+    });
+
+    const dayMeta = [
+      { label: 'Mon', slot: '19:30-21:30', status: 'Online' },
+      { label: 'Tue', slot: '19:30-21:30', status: 'Online' },
+      { label: 'Wed', slot: '20:00-22:00', status: 'Online' },
+      { label: 'Thu', slot: '19:30-21:30', status: 'Online' },
+      { label: 'Fri', slot: '20:00-22:30', status: 'Online' },
+      { label: 'Sat', slot: '10:00-12:00 / 20:00-22:00', status: 'Priority' },
+      { label: 'Sun', slot: '09:30-11:30 / 19:30-21:30', status: 'Priority' }
+    ];
+    const dayChips = document.getElementById('dayChips');
+    let dayIndex = 0;
+
+    function setActiveDay(idx, silent = false) {
+      dayIndex = idx;
+      [...dayChips.children].forEach((chip, i) => chip.classList.toggle('active', i === idx));
+      const d = dayMeta[idx];
+      const msg = `>>> ${d.label} Suggested contact time: ${d.slot}\n>>> Status: ${d.status}communication window, feel free to leave a message.`;
+      if (silent) contactScreen.textContent = msg;
+      else pushContactMessage(msg);
+    }
+
+    dayMeta.forEach((d, idx) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'day-chip';
+      btn.textContent = d.label;
+      btn.addEventListener('click', () => setActiveDay(idx));
+      dayChips.appendChild(btn);
+    });
+
+    document.getElementById('availabilityBtn').addEventListener('click', () => {
+      setActiveDay((dayIndex + 1) % dayMeta.length);
+    });
+    setActiveDay(0, true);
+
+    // Background particles
+    const pCanvas = document.getElementById('particleField');
+    const pctx = pCanvas.getContext('2d');
+    let particles = [];
+    let links = [];
+    const pointer = { x: 0, y: 0, active: false };
+
+    function resize() {
+      pCanvas.width = window.innerWidth;
+      pCanvas.height = window.innerHeight;
+      particles = Array.from({ length: Math.min(150, Math.floor(window.innerWidth / 10)) }, () => ({
+        x: Math.random() * pCanvas.width,
+        y: Math.random() * pCanvas.height,
+        z: 0.35 + Math.random() * 1.2,
+        vx: (Math.random() - .5) * .8,
+        vy: (Math.random() - .5) * .8,
+        r: Math.random() * 1.8 + .6
+      }));
+      links = Array.from({ length: Math.min(30, Math.floor(window.innerWidth / 60)) }, () => ({
+        x: Math.random() * pCanvas.width,
+        y: Math.random() * pCanvas.height,
+        len: 120 + Math.random() * 160,
+        speed: 0.4 + Math.random() * 0.6
+      }));
+    }
+
+    function animateParticles() {
+      pctx.clearRect(0, 0, pCanvas.width, pCanvas.height);
+      const t = performance.now() * 0.00025;
+      const wash = pctx.createLinearGradient(0, 0, pCanvas.width, pCanvas.height);
+      wash.addColorStop(0, 'rgba(12, 28, 56, .34)');
+      wash.addColorStop(.5, 'rgba(24, 48, 92, .22)');
+      wash.addColorStop(1, 'rgba(14, 34, 64, .38)');
+      pctx.fillStyle = wash;
+      pctx.fillRect(0, 0, pCanvas.width, pCanvas.height);
+
+      links.forEach(l => {
+        l.x += l.speed;
+        if (l.x - l.len > pCanvas.width) l.x = -40;
+        pctx.strokeStyle = 'rgba(255,255,255,.08)';
+        pctx.lineWidth = 1;
+        pctx.beginPath();
+        pctx.moveTo(l.x, l.y);
+        pctx.lineTo(l.x - l.len, l.y + Math.sin(t + l.y * 0.01) * 20);
+        pctx.stroke();
+      });
+
+      particles.forEach(p => {
+        p.x += p.vx; p.y += p.vy;
+        if (p.x < 0 || p.x > pCanvas.width) p.vx *= -1;
+        if (p.y < 0 || p.y > pCanvas.height) p.vy *= -1;
+
+        const mx = pointer.active ? (pointer.x - pCanvas.width / 2) * 0.015 : 0;
+        const my = pointer.active ? (pointer.y - pCanvas.height / 2) * 0.015 : 0;
+        const px = p.x + mx * p.z;
+        const py = p.y + my * p.z;
+
+        pctx.beginPath();
+        const twinkle = 0.36 + Math.abs(Math.sin(t * 6 + p.x * 0.01 + p.y * 0.02)) * 0.6;
+        pctx.fillStyle = `rgba(219,236,255,${twinkle})`;
+        pctx.arc(px, py, p.r * p.z, 0, Math.PI * 2);
+        pctx.fill();
+      });
+
+      for (let i = 0; i < particles.length; i += 3) {
+        const a = particles[i];
+        const b = particles[(i + 7) % particles.length];
+        const mx = pointer.active ? (pointer.x - pCanvas.width / 2) * 0.015 : 0;
+        const my = pointer.active ? (pointer.y - pCanvas.height / 2) * 0.015 : 0;
+        const ax = a.x + mx * a.z, ay = a.y + my * a.z;
+        const bx = b.x + mx * b.z, by = b.y + my * b.z;
+        const dx = ax - bx;
+        const dy = ay - by;
+        const dist = Math.hypot(dx, dy);
+        if (dist < 150) {
+          pctx.strokeStyle = `rgba(152, 198, 255, ${0.14 - dist / 980})`;
+          pctx.lineWidth = 0.8;
+          pctx.beginPath();
+          pctx.moveTo(ax, ay);
+          pctx.lineTo(bx, by);
+          pctx.stroke();
+        }
+      }
+      requestAnimationFrame(animateParticles);
+    }
+
+    resize();
+    animateParticles();
+    window.addEventListener('resize', resize);
+    window.addEventListener('pointermove', (e) => {
+      pointer.x = e.clientX;
+      pointer.y = e.clientY;
+      pointer.active = true;
+    });
+    window.addEventListener('pointerleave', () => { pointer.active = false; });
+  </script>
+</body>
+</html>
